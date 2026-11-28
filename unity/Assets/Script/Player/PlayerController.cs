@@ -475,7 +475,9 @@ namespace AdvancedGears
 
             var velocity = rigid.linearVelocity;
             playerCharacter.SetSpeed(velocity.magnitude);
-            partsContainer.SetMove(new Vector2(velocity.x, velocity.z).magnitude, !state.IsFloating);
+            var localVelocity = rigid.transform.InverseTransformDirection(velocity);
+            partsContainer.SetMove(new Vector2(velocity.x, velocity.z).magnitude, !state.IsFloating,
+                                   new Vector2(localVelocity.x, localVelocity.z));
         }
 
         private void UpdateEffect()
