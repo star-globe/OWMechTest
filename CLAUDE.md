@@ -194,7 +194,8 @@ Unity Editor の操作には **Unity CLI の MCP**（`unity mcp`、MCP サーバ
 - **スクリーンショットは、明示的に指示された場合と、`Design` ラベルの作業で PR に載せる場合だけ撮影する**（`capture_game_view` / `capture_scene_view` 等）。それ以外の確認目的での自動撮影は行わない
   - `Design` の PR には、変更した見た目のスクリーンショットを 1〜3 枚載せる（エフェクトは Play 中に再生して `editor_pause` で止めてから撮る。モデルは Blender のビューポートか Unity のシーンビュー）
   - 画像は `gh pr create --attach '<ファイル>#<説明>'`（作成後なら `gh pr edit <番号> --attach ...`）で載せる。本文には画像の参照（`![](./xxx.png)`）を書かない（置き換わらずに残ることがある。PR #161）。画像は本文の末尾に足されるので、位置を変えたいときだけ後から `gh pr edit` で本文を書き直す。画像はリポジトリにコミットしない
-  - `capture_game_view` などの `save_path` は、プロジェクトの外（scratchpad など）の絶対パスで指定する。相対パスは `Assets/` 基準になり、Unity が取り込んで `.meta` ができる
+  - 画像などの一時ファイルは、固定のフォルダ `unity/ClaudeTemp/` に置く（中身は git に含めない。`unity/.claude/settings.json` でこのフォルダの読み書きを許可しているので、承認画面が出ない）。フォルダは作り直さず、scratchpad や `%TEMP%` も使わない
+  - `capture_game_view` / `capture_scene_view` の `save_path` と、Blender で書き出す画像のパスは、`unity/ClaudeTemp/<名前>.png` の絶対パスで指定する。Unity では相対パスが `Assets/` 基準になり、Unity が取り込んで `.meta` ができる。`gh pr create --attach` には `unity/` からの相対パス（`ClaudeTemp/<名前>.png`）を書く
   - 解像度は横 640 px 程度にする（スマートフォンで見て確認できる大きさ）
   - 作業用セッションは、撮った画像を自分で開いて確かめない（Read などで画像を会話に読み込まない）。画像は撮って PR に載せるだけにし、見た目の確認は人間が PR 上で行う。形や位置は数値で確かめる（`docs/modeling-work-policy.md`）
 - **人間が読む文章はすべて日本語で書くこと**。会話の返答・作業報告・質問、PR / Issue の本文とコメント、コミットメッセージ、ドキュメント、コードのコメントが対象。思考の過程は英語でもよいが、出力する前に日本語にする。コード中の識別子・コマンド・エラーメッセージの原文はそのままでよい。英語で出力してしまったら、指摘を待たずに日本語で出し直す。
