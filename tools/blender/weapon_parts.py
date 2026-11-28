@@ -10,6 +10,7 @@ mirror() で X に反転して作る（腕と同じく左右で鏡像）。
 Unity ではこの位置に GunPart の発射位置（muzzle）を置く。
 肩のミサイルランチャー（weapon_right_missilepod）は発射口が 4 つあり、muzzle_right_missilepod_1〜4 を置く。
 ミサイル本体（bullet_missile）は弾のプレハブの見た目で、銃口は無い（#183）。
+弾（bullet_normal: 標準弾、bullet_heavy: 大口径弾）も同じく弾のプレハブの見た目（#169）。
 
 使い方（Blender MCP の execute_blender_code など）:
   import sys, importlib
@@ -151,12 +152,45 @@ def _missile():
     }
 
 
+def _bullet_normal():
+    """
+    標準弾（#169。ライフル φ0.14・短機関銃 φ0.10 用。戦車などのユニットも使う）: 全長 0.5 m・φ0.08。
+    原点が中心、-Y が進む向き（Unity では +Z）。尾部は曳光（Mat_Light）
+    """
+    return {
+        "shapes": [
+            barrel(-0.10, -0.25, 0.04, 0.008, mat="Mat_Main"),                  # 弾頭
+            barrel(0.17, -0.10, 0.04, 0.04),                                    # 胴体
+            barrel(0.25, 0.17, 0.036, 0.032, mat="Mat_Light"),                  # 曳光
+        ],
+        "muzzles": [],
+    }
+
+
+def _bullet_heavy():
+    """
+    大口径弾（#169。大口径砲 φ0.30 用）: 全長 1.0 m・φ0.24。
+    原点が中心、-Y が進む向き（Unity では +Z）。胴体に帯（Mat_Main）、尾部は曳光（Mat_Light）
+    """
+    return {
+        "shapes": [
+            barrel(-0.20, -0.50, 0.12, 0.025, mat="Mat_Main"),                  # 弾頭
+            barrel(0.38, -0.20, 0.12, 0.12),                                    # 胴体
+            barrel(-0.04, -0.12, 0.124, 0.124, mat="Mat_Main"),                 # 帯
+            barrel(0.50, 0.38, 0.10, 0.09, mat="Mat_Light"),                    # 曳光
+        ],
+        "muzzles": [],
+    }
+
+
 PARTS = {}
 for _variant, _left in (("rifle", _rifle), ("smg", _smg), ("cannon", _cannon)):
     PARTS[f"weapon_left_{_variant}"] = _left
     PARTS[f"weapon_right_{_variant}"] = (lambda f: lambda: mirror(f()))(_left)
 PARTS["weapon_right_missilepod"] = _missilepod
 PARTS["bullet_missile"] = _missile
+PARTS["bullet_normal"] = _bullet_normal
+PARTS["bullet_heavy"] = _bullet_heavy
 
 
 # ── 作成 ───────────────────────────────────────

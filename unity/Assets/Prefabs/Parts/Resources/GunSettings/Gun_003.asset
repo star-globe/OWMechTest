@@ -22,7 +22,7 @@ MonoBehaviour:
   walkSpeed: 0
   loadCapacity: 0
   gunCategoryType: 1
-  bulletId: 1
+  bulletId: 3
   reloadInter: 30
   secondaryLockTime: 1
   burstCount: 1
