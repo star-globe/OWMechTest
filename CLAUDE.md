@@ -111,6 +111,8 @@ WarGameProject
 
 - **コンパイル確認**: コードを変更したら、Unity CLI MCP の `console_status` / `console` でコンパイルエラーが 0 件であることを確認する。反映されていなければ `recompile` を実行する
 - **動作確認**: 「デバッグ実行」の手順で `WarGame/Play Main Scene` から Play し、`console` でエラーと例外を確認する
+  - プレイヤーの移動・アクション（歩行、ブースト、射撃など）の確認は、**敵がいないミッション 1（`Mission_001`、Field_001）で行う**。敵のいるミッションでは、動きを見る前に撃破されることがある（2026-11-28）
+  - 敵・NPC との戦闘や、ミッション 1 に無い地形（Field_003 の斜面など）を確かめるときだけ、ほかのミッションを使う。そのときは、使うミッションと理由を方針か PR の本文に書く
 - **テスト**: EditMode テストを Unity CLI MCP の `run_tests`（`mode: editor`、`filter_type: assembly`、`filter: AdvancedGears.Tests.EditMode`）で実行し、全件 green であることを確認する
   - テストは `unity/Assets/Tests/EditMode/`（asmdef: `AdvancedGears.Tests.EditMode`、Editor 専用、`UNITY_INCLUDE_TESTS` 定義時のみコンパイル）。Runtime と Editor の両アセンブリを参照できる
   - Unity に依存しない純粋なロジック（データクラス、パラメーター計算、マスタのコンテナなど）を変更・追加したらテストも追加する
