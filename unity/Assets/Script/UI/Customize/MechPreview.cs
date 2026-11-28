@@ -90,7 +90,8 @@ namespace AdvancedGears
         {
             var isGrounded = motion != MotionType.Air;
             var speed = motion == MotionType.Walk ? walkSpeed : 0.0f;
-            body.Rig.SetMove(speed, isGrounded);
+            // プレビューの歩行は前歩きで見せる
+            body.Rig.SetMove(speed, isGrounded, Vector2.up);
 
             if (isRotating)
                 turntable.Rotate(0.0f, rotateSpeed * Time.deltaTime, 0.0f, Space.World);

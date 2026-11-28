@@ -81,11 +81,11 @@ namespace AdvancedGears
                 .AssembleAll(assembleDataAsset.GetEquippedPartId);
         }
 
-        /// <summary>移動の状態をアニメーションに反映する</summary>
-        public void SetMove(float horizontalSpeed, bool isGrounded)
+        /// <summary>移動の状態をアニメーションに反映する。localMoveDirection は本体から見た水平方向の移動の向き（x: 右、y: 前）</summary>
+        public void SetMove(float horizontalSpeed, bool isGrounded, Vector2 localMoveDirection)
         {
             if (mechRig != null)
-                mechRig.SetMove(horizontalSpeed, isGrounded);
+                mechRig.SetMove(horizontalSpeed, isGrounded, localMoveDirection);
         }
 
         public void Boost(int vectorBit)
