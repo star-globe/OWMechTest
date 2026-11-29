@@ -12,6 +12,7 @@ Claude Code の作業中に出る承認画面を減らすため、手元のセ�
 | マシン B | 2026-11-15 | 29 セッション（2026-11-10 以降） | 集計済み |
 | 改修 | 2026-11-15 | プロジェクトの設定・フック・ルール | PR #150 でマージ済み（「改修の内容」）。2 台とも片付けが済んだ（マシン B は PR #150 の動作確認も済み） |
 | 週次（マシン A） | 2026-11-29 | 16 セッション（2026-11-16 以降） | 集計済み |
+| 週次（マシン B） | 2026-11-29 | 12 セッション（2026-11-24 以降） | 集計済み |
 
 ## 集計の手順
 
@@ -168,6 +169,53 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 - `mcp__unity-mcp__wait_for` / `editor_focus`: 読み取り・待機なので許可リストに足せる。`simulate_key`（19 回、アニメーションの確認で多い）は Play 中の入力だけなので、許可するか決める
 - 集計スクリプト: `--jq` の引用符の中の `|` を区切りとして扱わないようにすると、誤判定の 4 件が消える
 - `send_message`: 回数が増えている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
+
+#### マシン B
+
+対象は 12 セッション（最も古い記録の更新日 2026-11-24。PR #150 のマージ後の記録だけ）。Bash 131 回 / PowerShell 63 回のうち、承認画面が出たと見込まれるのは Bash 21 回 / PowerShell 11 回（計 32 回）。集計したセッション自身の呼び出し（`hostname`、`pwsh` でスクリプトを起動する各 1 回）も含む。
+
+前回（2026-11-15 のマシン B）との比較:
+
+| 項目 | 前回 | 今回 | 増減 |
+|---|---|---|---|
+| セッション数 | 29 | 12 | −17 |
+| Bash の呼び出し / 承認画面の見込み | 435 / 261 | 131 / 21 | 呼び出し −304 / 承認 −240 |
+| PowerShell の呼び出し / 承認画面の見込み | 240 / 112 | 63 / 11 | 呼び出し −177 / 承認 −101 |
+| 承認画面の見込み（合計） | 373 | 32 | −341（約 9 割減） |
+| 呼び出し 100 回あたりの承認画面の見込み | 55 | 16 | −39 |
+
+| # | 原因 | 件数 | 例 | 対策の状況 |
+|---|---|---|---|---|
+| 1 | `gh api`（読み取りの GET 9 件、`InProgress` ラベルの付与 3 件） | 12（Bash 9 / PowerShell 3） | `gh api repos/star-globe/OWMechTest/issues/212 --jq "{state: .state, labels: [...]}"` | 未対応（マシン A と同じ新しい原因） |
+| 2 | `gh issue comment`（着手のコメント） | 6（Bash 3 / PowerShell 3） | `gh issue comment 169 --repo star-globe/OWMechTest --body "着手: ..."` | 書き込みなので承認が出てよい |
+| 3 | シェルでのファイル操作（`mkdir`、`mv`、`cp`、`rm`） | 3 | `mkdir -p /c/.../Temp/issue212 && mv Assets/Temp/issue212_customize.png ...` | フックの対象外（新しい原因。下の改修の候補） |
+| 4 | `Get-Process`（Unity / Blender の起動の確認） | 3 | `Get-Process -Name Unity,blender -ErrorAction SilentlyContinue` | 未対応（新しい原因） |
+| 5 | `worklog/*` ブランチへの `git push` | 3（Bash 2 / PowerShell 1） | `git push -u origin worklog/issue-225` | 未対応。許可リストにあるのは `docs/*` だけ（マシン A と同じ） |
+| 6 | スクリプト・別のプロセスの起動（`python -I`、`timeout ... uv run blender-mcp`、`pwsh`） | 3 | `timeout 20 uv --directory C:/blender_mcp/mcp run blender-mcp < /dev/null` | `pwsh` は今回の集計の起動。ほかは Blender MCP の接続確認と scratchpad のスクリプト |
+| 7 | `--jq` の中の `\|` を区切りと誤判定 | 1 | `gh issue list ... --jq ".[] \| \"#\(...)\" ... join(...)"` | 集計スクリプトの誤判定。実際には承認画面は出ていない見込み |
+| 8 | `hostname` | 1 | | 今回の集計でマシン名を確かめた 1 回 |
+
+前回の上位（`cd` と git / gh 144 件、`git -C` 39 件、ループ 33 件、PowerShell の変数代入 29 件、パイプ約 28 件、シェル変数の代入 24 件、コマンド置換 9 件）は 0 件になった。
+
+許可リストに無い MCP ツール:
+
+| ツール | 件数（前回） | 読み取り系か |
+|---|---|---|
+| `mcp__blender__execute_blender_code` | 22（27） | いいえ（意図どおり承認画面を残す。「決めたこと」） |
+| `mcp__claude-code-remote__create_session` | 5（12） | いいえ（意図どおり承認画面を残す） |
+| `mcp__claude-code-remote__archive_session` | 1（7） | いいえ（意図どおり承認画面を残す） |
+| `mcp__unity-mcp__wait_for` | 1（0） | はい（条件を待つだけ） |
+
+前回の `get_session`（18）、`list_events`（10）、`list_environments`、`list_sessions`、`interrupt_session`、`simulate_key` などは 0 件になった（読み取り系は許可リストに入った）。`mcp__claude-code-remote__send_message` は 25 回呼ばれている（前回 11 回より +14）。許可リストにあるので集計には出ないが、「許可リストでは止められない承認画面」のとおり毎回承認画面が出ていると見込まれ、今回の承認画面の見込み（32 回）とほぼ同じ数になる。
+
+改修の候補（設定・フックは直していない）:
+
+- フックの拒否をすり抜けている書き方は見つからなかった（拒否の対象の書き方は 0 件）
+- シェルでのファイル操作（新しい原因）: `mkdir -p ... && mv ...`、`cp`、`rm -r` がフックの対象外で、承認画面になっている。例はスクリーンショットを `Assets/Temp/` に保存してから `%TEMP%` に移したもので、「画像は `unity/ClaudeTemp/` に絶対パスで保存する」ルールに従っていなかった。ルールの徹底（`/unity-verify` や `Design` の手順で `save_path` の例を示す）か、フックで `mv` / `cp` / `mkdir` / `rm` を拒否して代わりのやり方を返すかを決める
+- `Get-Process`（新しい原因）: Unity / Blender の起動の確認に使っている。読み取りだけなので許可リストに足せる。または `unity status` を使うようルールに書く
+- `gh api` の読み取り・`worklog/*` への push: マシン A と同じ。マシン A の候補で一緒に決める
+- `mcp__unity-mcp__wait_for`: マシン A と同じく、許可リストに足せる
+- `send_message`: マシン B でも 2 倍以上に増え、残った承認画面のうち最大の原因になっている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
 
 ## 設定で気になった点（マシン A）
 
