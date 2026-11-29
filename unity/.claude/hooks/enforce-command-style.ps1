@@ -20,7 +20,7 @@ $isPowerShell = $tool -eq 'PowerShell'
 
 # 引用符の中（コミットメッセージやパスなど）は判定から外す
 $noSingle = $command -replace "'[^']*'", "''"
-$stripped = ($noSingle -replace '"[^"]*"', '""').Trim()
+$stripped = ($noSingle -replace '"(?:[^"\\]|\\.)*"', '""').Trim()  # \" は引用符の終わりとみなさない（--jq の文字列など）
 
 # コマンドの先頭（行頭、区切り文字、括弧の直後）
 $head = '(^|[;&|(\r\n{]\s*)'
@@ -35,6 +35,11 @@ if ($usesGit -and $stripped -cmatch '(^|[\s;&|(])git\s+-C\s') {
     $reason = '`cd` と git / gh を同じ呼び出しにしないでください（Claude Code が毎回承認を求めます）。cd は不要です。git は unity/ の中でも動くので、相対パスで指定してください。'
 } elseif ($usesGit -and $stripped -match '&&|\|\||;|\||\r|\n') {
     $reason = 'git / gh をほかのコマンドと && / ; / | / 改行でつながず、1 回の呼び出しで 1 つずつ実行してください。ファイルの読み書きは Read / Write / Edit ツール、出力の絞り込みは --oneline / -n / --json / --jq などのオプションを使ってください。'
+} elseif ($usesGit -and $env:CLAUDE_CODE_REMOTE -ne 'true' -and $stripped -match '(^|[\s(])gh\s+api\s' -and
+          $command -match 'repos/[^/\s"'']+/[^/\s"'']+/issues(\?[^\s"'']*|/\d+(/labels)?)?(["''\s]|$)') {
+    # Issue の読み取り・ラベルの付与は gh issue で足りる（gh api は書き込めるので許可リストに入れられない）。
+    # クラウドのセッションは gh api しか使えないので対象外（docs/permission-prompt-survey.md の 2026-11-29 の改修）
+    $reason = 'Issue の読み取りとラベルの付与に gh api を使わないでください。読み取りは gh issue view <番号> --json ... / gh issue list --json ... --jq ...、ラベルは gh issue edit <番号> --add-label <ラベル> / --remove-label <ラベル> を使ってください（許可済みで承認画面が出ません）。'
 }
 
 # --- 待機 ---

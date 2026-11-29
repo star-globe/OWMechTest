@@ -198,6 +198,7 @@ Unity Editor の操作には **Unity CLI の MCP**（`unity mcp`、MCP サーバ
   - 画像は `gh pr create --attach '<ファイル>#<説明>'`（作成後なら `gh pr edit <番号> --attach ...`）で載せる。本文には画像の参照（`![](./xxx.png)`）を書かない（置き換わらずに残ることがある。PR #161）。画像は本文の末尾に足されるので、位置を変えたいときだけ後から `gh pr edit` で本文を書き直す。画像はリポジトリにコミットしない
   - 画像などの一時ファイルは、固定のフォルダ `unity/ClaudeTemp/` に置く（中身は git に含めない。`unity/.claude/settings.json` でこのフォルダの読み書きを許可しているので、承認画面が出ない）。フォルダは作り直さず、scratchpad や `%TEMP%` も使わない
   - `capture_game_view` / `capture_scene_view` の `save_path` と、Blender で書き出す画像のパスは、`unity/ClaudeTemp/<名前>.png` の絶対パスで指定する。Unity では相対パスが `Assets/` 基準になり、Unity が取り込んで `.meta` ができる。`gh pr create --attach` には `unity/` からの相対パス（`ClaudeTemp/<名前>.png`）を書く
+    - 例: `save_path: "C:/<repo のパス>/unity/ClaudeTemp/issue-212-customize.png"`。別の場所（`Assets/Temp/` など）に保存してから `mkdir` / `mv` / `cp` で移さない（シェルでのファイル操作は承認画面が出る）
   - 解像度は横 640 px 程度にする（スマートフォンで見て確認できる大きさ）
   - 作業用セッションは、撮った画像を自分で開いて確かめない（Read などで画像を会話に読み込まない）。画像は撮って PR に載せるだけにし、見た目の確認は人間が PR 上で行う。形や位置は数値で確かめる（`docs/modeling-work-policy.md`）
 - **人間が読む文章はすべて日本語で書くこと**。会話の返答・作業報告・質問、PR / Issue の本文とコメント、コミットメッセージ、ドキュメント、コードのコメントが対象。思考の過程は英語でもよいが、出力する前に日本語にする。コード中の識別子・コマンド・エラーメッセージの原文はそのままでよい。英語で出力してしまったら、指摘を待たずに日本語で出し直す。
@@ -206,7 +207,9 @@ Unity Editor の操作には **Unity CLI の MCP**（`unity mcp`、MCP サーバ
   - コミットメッセージと PR / Issue の本文は、Write で scratchpad のファイルに書いてから `git commit -F <ファイル>`、`gh pr create --body-file <ファイル>` で渡す。`$body = @'...'@` のような here-string と変数は使わない
   - 出力を絞るために `Select-String` / `Select-Object` をつながない。`gh` は `--json` / `--jq`（`-q`）、git は `--oneline` / `--short` / `-n` などのオプションで絞る
   - **`cd` と `git -C` は使わない**。`cd` と git をつないだコマンドは、Claude Code が安全確認で毎回承認を求める（「常に許可」も選べない）。git は `unity/` の中でもそのまま動くので、repo ルートのファイルは `git add ../docs/xxx.md` のように相対パスで指定する
-  - push は `git push -u origin <ブランチ名>` の形で書く（許可ルールに合わせるため。`git push` だけや `git push -q` は承認待ちになる）
+  - push は `git push -u origin <ブランチ名>` の形で書く（許可ルールに合わせるため。`git push` だけや `git push -q` は承認待ちになる）。確認なしで push できるのは `feature/*` と `docs/*` のブランチだけ
+  - Issue の読み取りとラベルの付与に `gh api` を使わない（書き込みもできるので許可リストに入れられず、承認画面が出る）。読み取りは `gh issue view <番号> --json ...` / `gh issue list --json ... --jq ...`、ラベルは `gh issue edit <番号> --repo star-globe/OWMechTest --add-label <ラベル>` を使う。Issue へのコメントは `gh issue comment <番号> --repo star-globe/OWMechTest --body-file <ファイル>` の形で書く（`--repo` は番号の後。許可リストの形に合わせるため）。PreToolUse フックが `gh api` での Issue の読み取り・ラベルの付与を拒否する（クラウドのセッションは `gh api` しか使えないので対象外）
+  - コード中の文字列の検索は Grep ツールか `git grep` を使う（どちらも許可済み）
   - ブランチの作成・切り替えは `git switch -c <ブランチ名>` / `git switch <ブランチ名>` で行い、`git checkout` は使わない（`git switch` は許可済み。`git checkout` は許可リストに無く承認待ちになる。`git checkout .` などで変更を捨てられるため、許可にも追加しない）
 - **ファイルの書き込みは Write / Edit を使う**。`printf ... > ファイル`、`echo ... >`、`sed -i` などシェルでの書き込みや、`sed -n` / `cat` での読み取りはしない
 - **承認画面の原因になる書き方をしない**。次の書き方は PreToolUse フック（`unity/.claude/hooks/enforce-command-style.ps1`）が承認画面を出さずに拒否し、代わりのやり方を返すので、それに従って書き直す（調査: `docs/permission-prompt-survey.md`）
@@ -269,6 +272,7 @@ Issueに着手する際は必ず以下のフローに従うこと。
 
 ### 4. マージ後の記録・クローズ
 - マージ完了後、以下の形式で `docs/logs/issue-{番号}-log.md` を作成する
+- ログの PR のブランチ名は `docs/issue-{番号}-log` にする（`worklog/*` などほかの名前にしない。確認なしで push できるのは `docs/*` と `feature/*` だけ）
 - ログの PR は `docs/logs/issue-{番号}-log.md` だけを変更し、`WorkLog` ラベルを付ける。条件を満たせば GitHub Actions（`.github/workflows/auto-merge-worklog.yml`）が自動でマージする。条件は、作者が許可リストに含まれる、このリポジトリのブランチから出された PR、作業ログのファイルの追加か変更だけ、1 ファイル 200 行以内。満たさないときは理由が PR にコメントされるので、人が確認してマージする
 - Issueをクローズし、`InProgress` ラベルを外す
 
@@ -325,7 +329,7 @@ Issue と PR は分野ラベルで区別する。作業の中心になるもの�
 作業用セッションを作って Issue を進めさせる管理用セッションは、`docs/management-session-policy.md` に従ってトークンの使用量を抑える。要点は次のとおり。
 
 - 管理用セッションは指示・状態確認・PR と Issue の管理だけを行い、実装・調査・Unity / Blender の操作は作業用セッションに任せる
-- 作業用セッションへの指示（`create_session` の `prompt`、`send_message`）には、どの段階まで進めてよいかと、**方針の提示・PR の作成・完了・判断待ちのたびに、結果を 3〜5 行で `send_message` を使って管理用セッション（ID を明記）に送る**ことを必ず書く。作業用セッションは、終わっても自動では管理用セッションに知らせない（ポリシーの「作業用セッションに指示を出す」）
+- 作業用セッションへの指示（`create_session` の `prompt`、`send_message`）には、どの段階まで進めてよいかと、**方針の提示・PR の作成（PR を作らない作業は完了）・判断待ちの 3 つの時点で、結果を 3〜5 行で `send_message` を使って管理用セッション（ID を明記）に送る**ことを必ず書く。途中経過は送らない（`send_message` は毎回承認画面が出る）。作業用セッションは、終わっても自動では管理用セッションに知らせない（ポリシーの「作業用セッションに指示を出す」）
 - 作業用セッションを作るときは、親（管理用セッション）の ID を `prompt` の先頭と `append_system_prompt` に決まったブロックで書き、`tags` に `parent:<ID>` を付ける。作業用セッションは報告先を推測せず、その ID にだけ `send_message` で送る（ポリシーの「作業用セッション（子）に親セッションを明示する」）
 - 複数のマシンで進めるときは「クラウドの管理用セッション → 各マシンの管理用セッション → 各マシンの作業用セッション」の 3 層にする。マシンからクラウドへは `send_message` が届かないので、マシンの管理用セッションは報告を最後の返答に書き、クラウドが `get_session` / `list_events` で読みに行く（ポリシーの「クラウド → マシン → 作業用セッションの 3 層で進める」）。手順はクラウドが `/dispatch-machines`、マシンが `/run-worker <番号>`
 - Remote Control の各マシンの担当は、セッション名 `OWMechTest-<担当>-<識別名>`（`Logic` / `Design` / `Both`）から判断する。名前から読めないときは推測せず、指示を送る前に人間に確認する（`docs/remote-claude-launch.md` の「セッション名の決まり」）

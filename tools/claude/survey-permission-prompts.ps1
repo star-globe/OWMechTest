@@ -39,7 +39,8 @@ function Test-Rule([string]$tool, [string]$segment) {
 
 function Get-PromptReason([string]$tool, [string]$cmd) {
     # 引用符の中（コミットメッセージなど）は判定から外す
-    $s = $cmd -replace "'[^']*'", "''" -replace '"[^"]*"', '""'
+    # 二重引用符の中の \" （--jq の文字列など）は引用符の終わりとみなさない。中の | を区切りと誤判定しないため
+    $s = $cmd -replace "'[^']*'", "''" -replace '"(?:[^"\\]|\\.)*"', '""'
     if ($s -match "<<-?\s*''?\w+") { return 'heredoc（python - <<EOF など）' }
     if ($s -match '(^|[\s;&|(])git\s+-C\s') { return 'git -C' }
     if ($s -match '(^|[\s;&|(])(cd|Set-Location|pushd|Push-Location)\s' -and $s -match '(^|[\s;&|(])(git|gh)\s') { return 'cd と git / gh の組み合わせ' }
