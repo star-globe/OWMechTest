@@ -13,6 +13,7 @@ Claude Code の作業中に出る承認画面を減らすため、手元のセ�
 | 改修 | 2026-11-15 | プロジェクトの設定・フック・ルール | PR #150 でマージ済み（「改修の内容」）。2 台とも片付けが済んだ（Design マシンは PR #150 の動作確認も済み） |
 | 週次（Logic） | 2026-11-29 | 16 セッション（2026-11-16 以降） | 集計済み |
 | 週次（Design） | 2026-11-29 | 12 セッション（2026-11-24 以降） | 集計済み |
+| 2 回目の改修 | 2026-11-29 | 2026-11-29 の週次の集計の改修の候補 | PR を作成（「2 回目の改修（2026-11-29）」）。未検証（クラウドで作成したため。フックと集計スクリプトは各マシンで確かめる） |
 
 ## 集計の手順
 
@@ -266,6 +267,25 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 4. **ask に足す**（ユーザー設定の `Bash(git *)` などより優先される）
    - `git branch -D`、`git clean`、`git checkout --`、`git restore`、`git stash drop`
    - `git push *origin main*`（それまでの `git push origin main*` は `git push -u origin main` に当てはまらなかった）
+
+### 2 回目の改修（2026-11-29）
+
+2026-11-29 の週次の集計（2 台で承認画面の見込み 77 件、ほかに `send_message` が 54 回）の改修の候補から、次のように決めて改修した。
+
+| # | 原因（2 台の合計） | 決定 | 変えたところ |
+|---|---|---|---|
+| 1 | `gh api`（26 件） | `/issue-start` のラベルの付与が `gh api .../labels -f ...` だったのが主な原因。`gh issue edit --add-label` に変え、Issue の読み取りも `gh issue view` / `gh issue list` を使うようにする。フックで、`gh api` での Issue の読み取り・ラベルの付与（`repos/<owner>/<repo>/issues`、`issues?...`、`issues/<番号>`、`issues/<番号>/labels`）を拒否して代わりのやり方を返す。クラウドのセッション（`CLAUDE_CODE_REMOTE=true`）は `gh api` しか使えないので対象外。PR のコメントなど、ほかの `gh api` は承認画面を残す | `enforce-command-style.ps1`、`/issue-start`、CLAUDE.md |
+| 2 | `worklog/*` への push（8 件） | 作業ログのブランチ名を `docs/issue-{番号}-log` に決める。許可は増やさない | CLAUDE.md の「4. マージ後の記録・クローズ」 |
+| 3 | `gh issue comment`（19 件） | `gh issue comment * --repo star-globe/OWMechTest *` を許可する（`gh issue edit` が許可済みなのとそろえる。着手のコメントは着手の承認の後に出すので、確認が二重になっていた）。`--repo` は番号の後に書く | 両方の `settings.json`、`/issue-start`、CLAUDE.md |
+| 4 | `git grep`（6 件）・`Get-Process`（3 件） | 読み取りだけなので許可する（`Get-Process` は `unity/` のみ） | 両方の `settings.json` |
+| 5 | Unity MCP の `wait_for`（6 件）・`editor_focus`（2 件）・`simulate_key`（19 件） | 許可する（`simulate_key` は Play 中の入力だけ） | `unity/.claude/settings.json` |
+| 6 | シェルでのファイル操作（3 件） | 画像を `unity/ClaudeTemp/` 以外に保存して移していたのが原因。`save_path` の例を CLAUDE.md に書く。フックは増やさない | CLAUDE.md |
+| 7 | 集計スクリプトの誤判定（5 件） | 二重引用符の中の `\"` を引用符の終わりとみなさないようにし、`--jq` の中の `\|` を区切りと誤判定しないようにする。フックの同じ処理もそろえる | `survey-permission-prompts.ps1`、`enforce-command-style.ps1` |
+| 8 | `send_message`（54 回） | 作業用セッションの報告を「方針の提示・PR の作成（PR を作らない作業は完了）・判断待ち」の 3 つの時点にし、途中経過は送らない | `docs/management-session-policy.md`、`/run-worker`、CLAUDE.md |
+
+承認画面を残すもの: `eval_file`、`set_serialized_field`、`set_tags_layers`、`execute_blender_code`、`create_session`、`archive_session`、`git restore`。
+
+次の週次の集計（2026-12-06）で、`gh api`・`gh issue comment`・`worklog/*` が 0 件になったか、`send_message` の回数が減ったかを確かめる。
 
 ### 許可リストでは止められない承認画面
 

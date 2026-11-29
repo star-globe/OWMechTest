@@ -36,8 +36,8 @@ argument-hint: <Issue番号>
 
 6. **着手を記録する**（承認の後、ブランチを作る前）
    - Issue をもう一度読み、`InProgress` ラベルがまだ付いていないことを確かめる
-   - `gh api repos/star-globe/OWMechTest/issues/{番号}/labels -f "labels[]=InProgress"` でラベルを付ける
-   - Issue にコメントする: `着手: <セッション名または ID> / ブランチ <ブランチ名>`
+   - `gh issue edit {番号} --repo star-globe/OWMechTest --add-label InProgress` でラベルを付ける（`gh api` は承認画面が出るので使わない）
+   - Issue にコメントする: `gh issue comment {番号} --repo star-globe/OWMechTest --body "着手: <セッション名または ID> / ブランチ <ブランチ名>"`（`--repo` は番号の後に書く。許可リストの形に合わせるため）
    - 直前に別のセッションが着手していたら（自分より先の着手コメントがある）、先に書いたほうが担当する。手を引いて人間に報告する
 
 7. **ブランチを作る**
