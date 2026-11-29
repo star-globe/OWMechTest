@@ -11,6 +11,7 @@ Claude Code の作業中に出る承認画面を減らすため、手元のセ�
 | マシン A（PR #146 の検証をしたマシン） | 2026-11-15 | 16 セッション（2026-11-08 以降） | 集計済み |
 | マシン B | 2026-11-15 | 29 セッション（2026-11-10 以降） | 集計済み |
 | 改修 | 2026-11-15 | プロジェクトの設定・フック・ルール | PR #150 でマージ済み（「改修の内容」）。2 台とも片付けが済んだ（マシン B は PR #150 の動作確認も済み） |
+| 週次（マシン A） | 2026-11-29 | 16 セッション（2026-11-16 以降） | 集計済み |
 
 ## 集計の手順
 
@@ -116,6 +117,57 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 - PowerShell の `git -C`（29 件）は、管理用セッションが worktree を操作するときに出ている
 - `mcp__blender__execute_blender_code` は、マシン A では `settings.local.json` で許可しているが、マシン B では許可リストに無く、27 回承認している。「設定で気になった点」の任意のコードを実行できる許可と合わせて、どちらにそろえるか決める
 - `claude-code-remote` の読み取り系（`get_session`、`list_events`、`list_sessions`、`list_environments`）は計 32 回で、改修の案 4 がそのまま効く
+
+### 週次の集計（2026-11-29）
+
+#### マシン A
+
+対象は 16 セッション（最も古い記録の更新日 2026-11-16。PR #150 のマージ後の記録だけ）。Bash 216 回 / PowerShell 126 回のうち、承認画面が出たと見込まれるのは Bash 27 回 / PowerShell 18 回（計 45 回）。集計したセッション自身の呼び出し（`pwsh` でスクリプトを起動する 1 回）も含む。
+
+前回（2026-11-15 のマシン A）との比較:
+
+| 項目 | 前回 | 今回 | 増減 |
+|---|---|---|---|
+| セッション数 | 16 | 16 | ±0 |
+| Bash の呼び出し / 承認画面の見込み | 196 / 63 | 216 / 27 | 呼び出し +20 / 承認 −36 |
+| PowerShell の呼び出し / 承認画面の見込み | 85 / 47 | 126 / 18 | 呼び出し +41 / 承認 −29 |
+| 承認画面の見込み（合計） | 110 | 45 | −65（約 6 割減） |
+
+| # | 原因 | 件数 | 例 | 対策の状況 |
+|---|---|---|---|---|
+| 1 | `gh api`（読み取りの GET が大半。`InProgress` ラベルの付与など書き込みも 3 件） | 14（Bash 11 / PowerShell 3） | `gh api repos/star-globe/owmechtest/issues/211 --jq "{title, state, ...}"` | 未対応（新しい原因） |
+| 2 | `gh issue comment`（着手のコメントなど） | 13（PowerShell 11 / Bash 2） | `gh issue comment 213 --repo star-globe/OWMechTest --body "着手: ..."` | 書き込みなので承認が出てよい（前回の `gh issue edit` に代わって上位に来た） |
+| 3 | `git grep`（読み取り） | 6 | `git grep -n -E "SlotToCategory\|GunCategoryType\|..."` | 未対応（新しい原因） |
+| 4 | `worklog/*` ブランチへの `git push` | 5（Bash 3 / PowerShell 2） | `git push -u origin worklog/issue-213` | 未対応。許可リストにあるのは `docs/*` だけ |
+| 5 | `--jq` の中の `\|` を区切りと誤判定（`join`、`map`） | 4 | `gh issue list ... --jq ".[] \| \"\(.number) ... join(...)\""` | 集計スクリプトの誤判定。`gh issue list` は許可済みなので、実際には承認画面は出ていない見込み |
+| 6 | その他（`git restore`、`rm`、`pwsh`） | 各 1 | `git restore ProjectSettings/...`、`rm .git-commit-msg.txt` | `git restore` は ask で意図どおり。`pwsh` は今回の集計の起動 |
+
+前回の上位（`cd` と git / gh、`git -C`、PowerShell の変数代入・パイプ、`Start-Sleep`、ループ、シェルでの書き込み）は 0 件になった。
+
+許可リストに無い MCP ツール:
+
+| ツール | 件数 | 読み取り系か |
+|---|---|---|
+| `mcp__unity-mcp__simulate_key` | 19 | いいえ（Play 中に入力を送る） |
+| `mcp__unity-mcp__eval_file` | 9 | いいえ（任意のコードを実行する） |
+| `mcp__claude-code-remote__create_session` | 6 | いいえ（意図どおり承認画面を残す） |
+| `mcp__unity-mcp__set_serialized_field` | 6 | いいえ（アセット・シーンを書き換える） |
+| `mcp__unity-mcp__wait_for` | 5 | はい（条件を待つだけ） |
+| `mcp__unity-mcp__editor_focus` | 2 | ほぼ（Editor のウィンドウを前に出す） |
+| `mcp__claude-code-remote__archive_session` | 1 | いいえ（意図どおり承認画面を残す） |
+| `mcp__unity-mcp__set_tags_layers` | 1 | いいえ（プロジェクト設定を書き換える） |
+
+前回の `get_session`、`list_events`、`list_sessions`、`list_environments` は許可リストに入り、0 件になった。`mcp__claude-code-remote__send_message` は 29 回呼ばれている。許可リストにあるので集計には出ないが、「許可リストでは止められない承認画面」のとおり毎回承認画面が出ていると見込まれる（前回 21 回より +8）。
+
+改修の候補（設定・フックは直していない）:
+
+- フックの拒否をすり抜けている書き方は見つからなかった（拒否の対象の書き方は 0 件）
+- `gh api` の読み取り（新しい原因）: 作業用セッションが Issue の内容とラベルを `gh api` で読んでいる。`gh api` は `-f` / `-X` で書き込めるので、まとめて許可はできない。読み取りは `gh issue view --json` を使うようルールに書くか、フックで `gh api`（`-X` / `-f` / `--method` の無いもの）を判定して許可するかを決める
+- `git grep`: 読み取りだけなので許可リストに足せる。または Grep ツールを使うようルールに書く
+- `worklog/*` への push: 作業ログのブランチ名が `worklog/issue-*` と `docs/issue-*-log` で分かれている。名前を `docs/` にそろえるか、`git push -u origin worklog/*` を許可リストに足す
+- `mcp__unity-mcp__wait_for` / `editor_focus`: 読み取り・待機なので許可リストに足せる。`simulate_key`（19 回、アニメーションの確認で多い）は Play 中の入力だけなので、許可するか決める
+- 集計スクリプト: `--jq` の引用符の中の `|` を区切りとして扱わないようにすると、誤判定の 4 件が消える
+- `send_message`: 回数が増えている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
 
 ## 設定で気になった点（マシン A）
 
