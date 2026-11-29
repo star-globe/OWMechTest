@@ -8,17 +8,17 @@ Claude Code の作業中に出る承認画面を減らすため、手元のセ�
 
 | マシン | 集計日 | 対象 | 状態 |
 |---|---|---|---|
-| マシン A（PR #146 の検証をしたマシン） | 2026-11-15 | 16 セッション（2026-11-08 以降） | 集計済み |
-| マシン B | 2026-11-15 | 29 セッション（2026-11-10 以降） | 集計済み |
-| 改修 | 2026-11-15 | プロジェクトの設定・フック・ルール | PR #150 でマージ済み（「改修の内容」）。2 台とも片付けが済んだ（マシン B は PR #150 の動作確認も済み） |
-| 週次（マシン A） | 2026-11-29 | 16 セッション（2026-11-16 以降） | 集計済み |
-| 週次（マシン B） | 2026-11-29 | 12 セッション（2026-11-24 以降） | 集計済み |
+| Logic マシン（PR #146 の検証をしたマシン。旧称マシン A） | 2026-11-15 | 16 セッション（2026-11-08 以降） | 集計済み |
+| Design マシン（旧称マシン B） | 2026-11-15 | 29 セッション（2026-11-10 以降） | 集計済み |
+| 改修 | 2026-11-15 | プロジェクトの設定・フック・ルール | PR #150 でマージ済み（「改修の内容」）。2 台とも片付けが済んだ（Design マシンは PR #150 の動作確認も済み） |
+| 週次（Logic） | 2026-11-29 | 16 セッション（2026-11-16 以降） | 集計済み |
+| 週次（Design） | 2026-11-29 | 12 セッション（2026-11-24 以降） | 集計済み |
 
 ## 集計の手順
 
 PowerShell 7 で、リポジトリのルートから次を実行する。読み取りだけで、何も書き換えない。
 
-PowerShell 7 は通常版（`winget install --id Microsoft.PowerShell --installer-type wix --source winget`）を入れる。Microsoft Store 版を入れると、Claude Code の PowerShell ツールが実行前の構文チェックで「コマンド ラインが長すぎます」と失敗し、コマンドが実行されなくなる（PR #150 のマシン B の検証）。
+PowerShell 7 は通常版（`winget install --id Microsoft.PowerShell --installer-type wix --source winget`）を入れる。Microsoft Store 版を入れると、Claude Code の PowerShell ツールが実行前の構文チェックで「コマンド ラインが長すぎます」と失敗し、コマンドが実行されなくなる（PR #150 の Design マシンの検証）。
 
 ```
 pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
@@ -30,10 +30,11 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 週次の集計（毎週日曜。scheduled task「承認画面の週次集計のリマインド（OWMechTest）」が依頼文を通知し、人間が各マシンのセッションに送る）:
 
-- 2 台が同じ節を編集するので、マシン A → マシン B の順に 1 台ずつ行う。マシン A の PR をマージしてから、マシン B に依頼する
+- 2 台が同じ節を編集するので、Logic マシン → Design マシンの順に 1 台ずつ行う。Logic マシンの PR をマージしてから、Design マシンに依頼する
+- マシンは担当（Logic / Design。Remote Control のセッション名 `OWMechTest-<担当>-<識別名>`）で呼ぶ。2026-11-29 までは「マシン A」（Logic）、「マシン B」（Design）と書いていた
 - 各マシンは main を最新にしてから集計し、「週次の集計（YYYY-MM-DD）」の節が無ければ作り、あれば自分のマシンの欄だけを足す（ほかのマシンの欄は変えない）
 - 書くこと: 対象のセッション数、Bash / PowerShell の呼び出し回数と承認画面の見込み件数、原因の上位、許可リストに無い MCP ツール、前回と比べた増減。フックの拒否をすり抜けている書き方や新しい原因は、改修の候補として書くだけにする（設定やフックは直さない）
-- PR はマシンごとに `docs/permission-survey-weekly-YYYY-MM-DD-<マシン名>` ブランチで作り、このファイルだけを変更する（ラベル `Management`、マージは人間が行う）
+- PR はマシンごとに `docs/permission-survey-weekly-YYYY-MM-DD-<担当>` ブランチ（担当は `logic` / `design`）で作り、このファイルだけを変更する（ラベル `Management`、マージは人間が行う）
 
 判定の限界:
 
@@ -43,7 +44,7 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 ## 集計結果
 
-### マシン A（2026-11-15）
+### Logic マシン（2026-11-15）
 
 対象は 16 セッション。Bash 196 回 / PowerShell 85 回のうち、承認画面が出たと見込まれるのは Bash 63 回 / PowerShell 47 回。
 
@@ -77,7 +78,7 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 - `git -C` は、Bash の単独の呼び出しならユーザー設定の `Bash(git *)` で通る。承認が出るのは、ほかのコマンドとつないだときと PowerShell のとき
 - 待機（`Start-Sleep`、`unity status` のループ）は、Unity の起動やテストの完了を待つときに出ている
 
-### マシン B（2026-11-15）
+### Design マシン（2026-11-15）
 
 対象は 29 セッション（2026-11-10 以降）。Bash 435 回 / PowerShell 240 回のうち、承認画面が出たと見込まれるのは Bash 261 回 / PowerShell 112 回。記録の多くは PR #146 のマージ前のもの。集計したセッション自身の呼び出し（PowerShell 7 を探す・起動する数回）も含む。
 
@@ -113,19 +114,19 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 わかったこと:
 
-- マシン A と同じく、承認画面の大半はつなぎ方が原因。`cd` と git / gh、`git -C` の 2 つで 183 件（承認画面の約半分）あり、PR #146 のフックが効けば次からは拒否と理由の表示に変わる
-- マシン A に無かった原因として、ループで Issue をまとめて読む（33 件）、scratchpad などの長いパスをシェル変数に入れる（24 件）が多い。どちらも呼び出しを 1 つずつに分ければ承認画面は出ない
+- Logic マシンと同じく、承認画面の大半はつなぎ方が原因。`cd` と git / gh、`git -C` の 2 つで 183 件（承認画面の約半分）あり、PR #146 のフックが効けば次からは拒否と理由の表示に変わる
+- Logic マシンに無かった原因として、ループで Issue をまとめて読む（33 件）、scratchpad などの長いパスをシェル変数に入れる（24 件）が多い。どちらも呼び出しを 1 つずつに分ければ承認画面は出ない
 - PowerShell の `git -C`（29 件）は、管理用セッションが worktree を操作するときに出ている
-- `mcp__blender__execute_blender_code` は、マシン A では `settings.local.json` で許可しているが、マシン B では許可リストに無く、27 回承認している。「設定で気になった点」の任意のコードを実行できる許可と合わせて、どちらにそろえるか決める
+- `mcp__blender__execute_blender_code` は、Logic マシンでは `settings.local.json` で許可しているが、Design マシンでは許可リストに無く、27 回承認している。「設定で気になった点」の任意のコードを実行できる許可と合わせて、どちらにそろえるか決める
 - `claude-code-remote` の読み取り系（`get_session`、`list_events`、`list_sessions`、`list_environments`）は計 32 回で、改修の案 4 がそのまま効く
 
 ### 週次の集計（2026-11-29）
 
-#### マシン A
+#### Logic マシン
 
 対象は 16 セッション（最も古い記録の更新日 2026-11-16。PR #150 のマージ後の記録だけ）。Bash 216 回 / PowerShell 126 回のうち、承認画面が出たと見込まれるのは Bash 27 回 / PowerShell 18 回（計 45 回）。集計したセッション自身の呼び出し（`pwsh` でスクリプトを起動する 1 回）も含む。
 
-前回（2026-11-15 のマシン A）との比較:
+前回（2026-11-15 の Logic マシン）との比較:
 
 | 項目 | 前回 | 今回 | 増減 |
 |---|---|---|---|
@@ -170,11 +171,11 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 - 集計スクリプト: `--jq` の引用符の中の `|` を区切りとして扱わないようにすると、誤判定の 4 件が消える
 - `send_message`: 回数が増えている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
 
-#### マシン B
+#### Design マシン
 
 対象は 12 セッション（最も古い記録の更新日 2026-11-24。PR #150 のマージ後の記録だけ）。Bash 131 回 / PowerShell 63 回のうち、承認画面が出たと見込まれるのは Bash 21 回 / PowerShell 11 回（計 32 回）。集計したセッション自身の呼び出し（`hostname`、`pwsh` でスクリプトを起動する各 1 回）も含む。
 
-前回（2026-11-15 のマシン B）との比較:
+前回（2026-11-15 の Design マシン）との比較:
 
 | 項目 | 前回 | 今回 | 増減 |
 |---|---|---|---|
@@ -186,11 +187,11 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 | # | 原因 | 件数 | 例 | 対策の状況 |
 |---|---|---|---|---|
-| 1 | `gh api`（読み取りの GET 9 件、`InProgress` ラベルの付与 3 件） | 12（Bash 9 / PowerShell 3） | `gh api repos/star-globe/OWMechTest/issues/212 --jq "{state: .state, labels: [...]}"` | 未対応（マシン A と同じ新しい原因） |
+| 1 | `gh api`（読み取りの GET 9 件、`InProgress` ラベルの付与 3 件） | 12（Bash 9 / PowerShell 3） | `gh api repos/star-globe/OWMechTest/issues/212 --jq "{state: .state, labels: [...]}"` | 未対応（Logic マシンと同じ新しい原因） |
 | 2 | `gh issue comment`（着手のコメント） | 6（Bash 3 / PowerShell 3） | `gh issue comment 169 --repo star-globe/OWMechTest --body "着手: ..."` | 書き込みなので承認が出てよい |
 | 3 | シェルでのファイル操作（`mkdir`、`mv`、`cp`、`rm`） | 3 | `mkdir -p /c/.../Temp/issue212 && mv Assets/Temp/issue212_customize.png ...` | フックの対象外（新しい原因。下の改修の候補） |
 | 4 | `Get-Process`（Unity / Blender の起動の確認） | 3 | `Get-Process -Name Unity,blender -ErrorAction SilentlyContinue` | 未対応（新しい原因） |
-| 5 | `worklog/*` ブランチへの `git push` | 3（Bash 2 / PowerShell 1） | `git push -u origin worklog/issue-225` | 未対応。許可リストにあるのは `docs/*` だけ（マシン A と同じ） |
+| 5 | `worklog/*` ブランチへの `git push` | 3（Bash 2 / PowerShell 1） | `git push -u origin worklog/issue-225` | 未対応。許可リストにあるのは `docs/*` だけ（Logic マシンと同じ） |
 | 6 | スクリプト・別のプロセスの起動（`python -I`、`timeout ... uv run blender-mcp`、`pwsh`） | 3 | `timeout 20 uv --directory C:/blender_mcp/mcp run blender-mcp < /dev/null` | `pwsh` は今回の集計の起動。ほかは Blender MCP の接続確認と scratchpad のスクリプト |
 | 7 | `--jq` の中の `\|` を区切りと誤判定 | 1 | `gh issue list ... --jq ".[] \| \"#\(...)\" ... join(...)"` | 集計スクリプトの誤判定。実際には承認画面は出ていない見込み |
 | 8 | `hostname` | 1 | | 今回の集計でマシン名を確かめた 1 回 |
@@ -213,11 +214,11 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 - フックの拒否をすり抜けている書き方は見つからなかった（拒否の対象の書き方は 0 件）
 - シェルでのファイル操作（新しい原因）: `mkdir -p ... && mv ...`、`cp`、`rm -r` がフックの対象外で、承認画面になっている。例はスクリーンショットを `Assets/Temp/` に保存してから `%TEMP%` に移したもので、「画像は `unity/ClaudeTemp/` に絶対パスで保存する」ルールに従っていなかった。ルールの徹底（`/unity-verify` や `Design` の手順で `save_path` の例を示す）か、フックで `mv` / `cp` / `mkdir` / `rm` を拒否して代わりのやり方を返すかを決める
 - `Get-Process`（新しい原因）: Unity / Blender の起動の確認に使っている。読み取りだけなので許可リストに足せる。または `unity status` を使うようルールに書く
-- `gh api` の読み取り・`worklog/*` への push: マシン A と同じ。マシン A の候補で一緒に決める
-- `mcp__unity-mcp__wait_for`: マシン A と同じく、許可リストに足せる
-- `send_message`: マシン B でも 2 倍以上に増え、残った承認画面のうち最大の原因になっている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
+- `gh api` の読み取り・`worklog/*` への push: Logic マシンと同じ。Logic マシンの候補で一緒に決める
+- `mcp__unity-mcp__wait_for`: Logic マシンと同じく、許可リストに足せる
+- `send_message`: Design マシンでも 2 倍以上に増え、残った承認画面のうち最大の原因になっている。報告の時点を絞る（管理用セッションのポリシー）ほかに手はない
 
-## 設定で気になった点（マシン A）
+## 設定で気になった点（Logic マシン）
 
 承認画面とは逆に、確認なしで通ってしまう設定。
 
@@ -253,7 +254,7 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
      - PowerShell のパイプ（A #8、B #5）
      - シェルでのファイル書き込み（A #7、B #8）
      - `sleep` / `Start-Sleep` での待機（A #5、B #10）
-   - 逃げ道: コマンドの末尾に `# 承認が必要: <理由>` があれば判定せず、通常の許可判定に回す。許可リストにあるコマンドや `sleep` のように確認なしで通るコマンドはそのまま実行され、それ以外は承認画面が出る（PR #150 のマシン B の検証）
+   - 逃げ道: コマンドの末尾に `# 承認が必要: <理由>` があれば判定せず、通常の許可判定に回す。許可リストにあるコマンドや `sleep` のように確認なしで通るコマンドはそのまま実行され、それ以外は承認画面が出る（PR #150 の Design マシンの検証）
 2. **待機用のスクリプトを追加する**: `unity/.claude/scripts/wait-unity-ready.ps1`
    - Unity が起動していなければ起動し、`ready` まで待つ。Blender が起動中なら起動しない
    - 許可リストに追加し、CLAUDE.md と `/unity-verify` から案内する
@@ -268,7 +269,7 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 ### 許可リストでは止められない承認画面
 
-`mcp__claude-code-remote__send_message` は、両方の `settings.json` の `allow` に入れても、呼ぶたびに承認画面が出る（2026-11-15、マシン A の作業用セッションで確認）。
+`mcp__claude-code-remote__send_message` は、両方の `settings.json` の `allow` に入れても、呼ぶたびに承認画面が出る（2026-11-15、Logic マシンの作業用セッションで確認）。
 
 - 確認した例: デバッグ用タスクのセッション（`session_01LnjZSZJeiBqHezLcvAxx6L`）が、16:03 UTC に管理用セッションへ報告を送ったとき
   - このセッションは許可の追加（`6eca0a2`）より後に作られ、`unity/` の `.mcp.json` とスキルも読み込んでいた。設定が読まれていないせいではない
@@ -281,7 +282,7 @@ pwsh -NoProfile -File tools/claude/survey-permission-prompts.ps1
 
 git 管理外の設定なので、それぞれのマシンで行う。終わったらチェックを付ける。
 
-| 片付け | 場所 | マシン A | マシン B |
+| 片付け | 場所 | Logic | Design |
 |---|---|---|---|
 | `mcp__blender__execute_blender_code` の allow を消す | `unity/.claude/settings.local.json` | 該当なし（片付けの時点で既に無かった） | 該当なし |
 | `Bash(git *)` を消す（必要な git 操作はプロジェクトの許可リストで足りる） | ユーザー設定（`~/.claude/settings.json`）、`unity/.claude/settings.local.json` | [x] | [x]（ユーザー設定にあった。`settings.local.json` には無し） |
@@ -290,6 +291,6 @@ git 管理外の設定なので、それぞれのマシンで行う。終わっ�
 | 旧 UnityMCP のツール名（`mcp__UnityMCP__*`、`mcp__unity-mcp__Unity_RunCommand`）を消す | `unity/.claude/settings.local.json` | [x] | 該当なし |
 | その場限りの完全一致の許可（特定の `gh pr create`、GUID を含む `grep`、`Get-ChildItem ...` など）を消す | `settings.local.json` の各所 | [x] | [x]（`unity/.claude/settings.local.json` の `$env:Path = ...; gh issue list ...` で始まる 1 件） |
 
-マシン A の片付け（2026-11-15）で消したもの: `Bash(git *)`（2 か所）、`PowerShell(Remove-Item *)`、旧 UnityMCP のツール名 14 件（`mcp__UnityMCP__*` 13 件と `mcp__unity-mcp__Unity_RunCommand`）、その場限りの許可 11 件（`gh pr create --title 'feat: SelectMenu→Briefing→Field …'`、`xargs grep -l "EntityId"`、`xargs grep -l "<GUID>"`、`docker --version` / `node --version` と対の `if ($?) …` 2 件、`Get-ChildItem …` の完全一致 4 件）。残したもの: `PowerShell(New-Item *)`、`PowerShell(claude mcp *)`、`Skill(update-config)`、`WebFetch(domain:api.github.com)`、`WebSearch`、Blender MCP の読み取り 2 件、GitHub MCP 4 件、`Read(...)` のパス指定。
+Logic マシンの片付け（2026-11-15）で消したもの: `Bash(git *)`（2 か所）、`PowerShell(Remove-Item *)`、旧 UnityMCP のツール名 14 件（`mcp__UnityMCP__*` 13 件と `mcp__unity-mcp__Unity_RunCommand`）、その場限りの許可 11 件（`gh pr create --title 'feat: SelectMenu→Briefing→Field …'`、`xargs grep -l "EntityId"`、`xargs grep -l "<GUID>"`、`docker --version` / `node --version` と対の `if ($?) …` 2 件、`Get-ChildItem …` の完全一致 4 件）。残したもの: `PowerShell(New-Item *)`、`PowerShell(claude mcp *)`、`Skill(update-config)`、`WebFetch(domain:api.github.com)`、`WebSearch`、Blender MCP の読み取り 2 件、GitHub MCP 4 件、`Read(...)` のパス指定。
 
 片付けの後、しばらく作業してから「集計の手順」で集計し直すと、改修の効果を確かめられる。
