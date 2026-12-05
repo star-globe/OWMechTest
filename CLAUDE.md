@@ -188,6 +188,7 @@ Unity Editor の操作には **Unity CLI の MCP**（`unity mcp`、MCP サーバ
 - デバッグ用のシーン（MainScene を通らずに起動する前提で作ったもの）は、次のメニューから直接 Play してよい（人間の確認は要らない）。メニューは `WarGame/Play Main Scene` と同じく、Play の停止 → 未保存シーンの確認 → シーンを開く → Play を行う
   - `WarGame/Play Customize (Debug)`: `Scenes/Customize.unity`。カスタマイズ画面のデバッグモード（モデルの結合の確認）
   - `WarGame/Play Effect Check`: `Scenes/Debug/EffectCheck.unity`。パーツのエフェクト確認
+  - `WarGame/Play ProtType (Look Check)`: `Scenes/ProtType.unity`。アートテスト（フィールドのルックの確認）。プレイヤー機体はルックチェック用のバリアント `Prefabs/Debug/PlayerLookCheck.prefab`（固定のパーツを表示するだけで、操作はできない）
   - メニューの前にも上の保存状態の確認を行う。終わったら `editor_stop` で止め、Play 中に dirty になったシーンは保存せずに開き直して破棄する
   - デバッグ用のシーンを追加したら、`PlayMainSceneMenu.cs` にメニューを足し、この一覧にも書く
 
