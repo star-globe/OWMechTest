@@ -19,8 +19,11 @@ namespace AdvancedGears
         private const string EffectCheckMenuPath = "WarGame/Play Effect Check";
 
         // アートテスト用のシーン。プレイヤー機体はルックチェック用のバリアント（PlayerLookCheck）で、固定のパーツを表示する
-        private const string ProtTypeScenePath = "Assets/Scenes/ProtType.unity";
-        private const string ProtTypeMenuPath = "WarGame/Play ProtType (Look Check)";
+        private const string ProtTypeCityScenePath = "Assets/Scenes/ProtType_City.unity";
+        private const string ProtTypeCityMenuPath = "WarGame/Play ProtType City (Look Check)";
+
+        private const string ProtTypeDesertScenePath = "Assets/Scenes/ProtType_Desert.unity";
+        private const string ProtTypeDesertMenuPath = "WarGame/Play ProtType Desert (Look Check)";
 
         [MenuItem(MenuPath, priority = 1)]
         public static void PlayMainScene()
@@ -58,14 +61,26 @@ namespace AdvancedGears
             return CanPlay();
         }
 
-        [MenuItem(ProtTypeMenuPath, priority = 4)]
-        public static void PlayProtType()
+        [MenuItem(ProtTypeCityMenuPath, priority = 4)]
+        public static void PlayProtTypeCity()
         {
-            PlayScene(ProtTypeScenePath);
+            PlayScene(ProtTypeCityScenePath);
         }
 
-        [MenuItem(ProtTypeMenuPath, validate = true)]
-        public static bool ValidatePlayProtType()
+        [MenuItem(ProtTypeCityMenuPath, validate = true)]
+        public static bool ValidatePlayProtTypeCity()
+        {
+            return CanPlay();
+        }
+
+        [MenuItem(ProtTypeDesertMenuPath, priority = 5)]
+        public static void PlayProtTypeDesert()
+        {
+            PlayScene(ProtTypeDesertScenePath);
+        }
+
+        [MenuItem(ProtTypeDesertMenuPath, validate = true)]
+        public static bool ValidatePlayProtTypeDesert()
         {
             return CanPlay();
         }
