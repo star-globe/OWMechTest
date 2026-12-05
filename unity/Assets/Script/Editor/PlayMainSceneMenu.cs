@@ -18,6 +18,10 @@ namespace AdvancedGears
         private const string EffectCheckScenePath = "Assets/Scenes/Debug/EffectCheck.unity";
         private const string EffectCheckMenuPath = "WarGame/Play Effect Check";
 
+        // アートテスト用のシーン。プレイヤー機体はルックチェック用のバリアント（PlayerLookCheck）で、固定のパーツを表示する
+        private const string ProtTypeScenePath = "Assets/Scenes/ProtType.unity";
+        private const string ProtTypeMenuPath = "WarGame/Play ProtType (Look Check)";
+
         [MenuItem(MenuPath, priority = 1)]
         public static void PlayMainScene()
         {
@@ -50,6 +54,18 @@ namespace AdvancedGears
 
         [MenuItem(EffectCheckMenuPath, validate = true)]
         public static bool ValidatePlayEffectCheck()
+        {
+            return CanPlay();
+        }
+
+        [MenuItem(ProtTypeMenuPath, priority = 4)]
+        public static void PlayProtType()
+        {
+            PlayScene(ProtTypeScenePath);
+        }
+
+        [MenuItem(ProtTypeMenuPath, validate = true)]
+        public static bool ValidatePlayProtType()
         {
             return CanPlay();
         }
