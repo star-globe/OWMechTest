@@ -93,7 +93,7 @@ WarGameProject
 | `Input/` | 入力管理（`PlayerInputManager`）。`Input/Generated/MainControls.cs` は自動生成コード |
 | `UI/` | 画面ごとの UI（`Battle/`, `Briefing/`, `Customize/`, `MissionSelect/`, `FieldSelect/`, `License/`） |
 | `Utils/` | シングルトン基底クラス、物理・入力ユーティリティ、`GameLayers` |
-| `Editor/` | エディタ拡張（マスタデータビューア、CSV 入出力、`PlayMainSceneMenu`） |
+| `Editor/` | エディタ拡張（マスタデータビューア、CSV 入出力、`PlayMainSceneMenu`、`GameViewCaptureMenu`（人間がゲームビューを撮るメニュー `WarGame/Capture Game View`（F12）。保存先は `unity/Screenshots/`、git 管理外）） |
 
 ## アーキテクチャ要約
 
