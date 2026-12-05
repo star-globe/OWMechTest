@@ -1,2 +1,32 @@
 # シェルスクリプトは CRLF だと bash で実行できないため、常に LF で checkout する
 *.sh text eol=lf
+
+# Unity が書き出すファイルは常に LF で checkout する。
+# Unity は LF で保存し直すため、core.autocrlf=true で CRLF にして checkout すると、
+# 中身が同じでもファイルの大きさが変わって変更ありと表示される。
+# text=auto にして、バイナリで保存されたアセット（TerrainData など）は変換しない
+*.unity            text=auto eol=lf
+*.prefab           text=auto eol=lf
+*.asset            text=auto eol=lf
+*.meta             text=auto eol=lf
+*.mat              text=auto eol=lf
+*.anim             text=auto eol=lf
+*.controller       text=auto eol=lf
+*.overrideController text=auto eol=lf
+*.mask             text=auto eol=lf
+*.physicMaterial   text=auto eol=lf
+*.physicsMaterial2D text=auto eol=lf
+*.terrainlayer     text=auto eol=lf
+*.playable         text=auto eol=lf
+*.signal           text=auto eol=lf
+*.lighting         text=auto eol=lf
+*.renderTexture    text=auto eol=lf
+*.shadergraph      text=auto eol=lf
+*.shadersubgraph   text=auto eol=lf
+*.spriteatlas      text=auto eol=lf
+*.guiskin          text=auto eol=lf
+*.fontsettings     text=auto eol=lf
+*.cubemap          text=auto eol=lf
+*.flare            text=auto eol=lf
+*.preset           text=auto eol=lf
+*.inputactions     text=auto eol=lf
