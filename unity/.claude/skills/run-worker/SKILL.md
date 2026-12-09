@@ -17,6 +17,9 @@ argument-hint: <Issue番号>
 - `get_session` を引数なしで呼び、自分のセッション ID と `environment_id` を控える
 - このマシンで、自分の作った作業用セッション（`parent:<自分の ID>` タグ）が承認待ち・作業中なら、新しく作らずに人間（またはクラウドの管理用セッションへの返答）でその旨を伝えて止まる
 - 作業フォルダが main で、未コミットの変更が無ければ `git pull` で最新にする（main 以外なら切り替えずにそのまま進める）
+- **Blender を使う作業（モデリング・エクスポートなど）では、作業用セッションを作る前に Blender を起動しておく**。`Test-NetConnection localhost -Port 9876 -InformationLevel Quiet` が `True` になる（MCP アドオンのサーバーが応答する）ことを確かめ、起動していなければ人間に、Blender で作業する `.blend` を開いてもらうよう頼んで待つ。Unity Editor が起動中なら閉じてもらう
+  - 理由: 作業用セッションの SessionStart フックは、開始時に一度だけ Blender の起動を判定し、未起動なら Unity Editor を自動で起動する。その後に Blender を開くと、Unity と Blender が同時に起動した状態になる（2026-12-10、#272）
+  - 作業用セッションの開始時に blender MCP サーバーの起動に失敗すると、Remote Control では `/mcp` で再接続できず、セッションを作り直すことになる。作り直す前に、Claude Code の接続ログ（`%LOCALAPPDATA%\claude-cli-nodejs\Cache\<プロジェクト>\mcp-logs-blender\`）で原因を確かめる（#272 では Windows 11 のスマート アプリ コントロールが `blender-mcp.exe` を止めていた: os error 4551）
 
 ## 2. 作業用セッションを作る
 
