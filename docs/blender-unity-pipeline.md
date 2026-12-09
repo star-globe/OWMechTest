@@ -57,7 +57,9 @@ unity/Assets/
 - `.blend` は `blender/mech_frame.blend`。アーマチュア `rig_mech`（ボーン 20 本、機体の高さ約 8 m、正面は -Y、機体の左は +X）を全パーツで共有する
 - パーツのメッシュは `tools/blender/mech_frame_parts.py` で作る。箱ごとに 1 本のボーンへウェイト 100% で割り当てる
 - パーツのメッシュは **アーマチュアの子にせず、Armature モディファイアだけで `rig_mech` を参照する**（子にすると `rig_mech.fbx` にパーツのメッシュが入る）。エクスポートスクリプトは、モディファイアが参照するアーマチュアをパーツの FBX に自動で含める
-- サイズを変えるときもボーンの位置（関節の位置）は変えず、メッシュの形で差をつける
+- 関節の位置は `mech_frame_parts.py` の定数（`HIPS_Z`、`ARM_X`、`HIP_X` など）にまとめてあり、ボーン（`apply_rig_joints()`）と箱の座標の両方をそこから決める。寸法の目安は仕様書 `docs/spec/アートディレクション.md` の「シルエット」
+  - light / standard / heavy は関節の位置を共有し、メッシュの形（装甲の太さと大きさ）で差をつける。パーツごとにボーンの位置を変えない
+  - 関節の位置を変えるときは、定数を直して `apply_rig_joints()` → `build_all()` → `mech_animations.build_idle()`（待機姿勢の腰の高さを足に合わせ直す）の順に実行し、`rig_mech` と全パーツをエクスポートし直す。ブースターの取り付け位置（`Prefabs/Mech/MechBody.prefab` と `Resources/PlayerSettings/PlayerNPC.prefab` の `Core` の子）も胴体の大きさに合わせる
 - アニメーション（アクション `idle` / `walk` / `aim_right` / `aim_left`）は `rig_mech` に作る。FBX に書き出すのは `rig_` の FBX だけで、パーツの FBX には入れない
   - 待機（`idle`）は `tools/blender/mech_animations.py` の `build_idle()` で作る（#212）。肘・膝を 150 度に曲げ、正面から腕と脚が八の字に見える準備姿勢の静止ポーズ。足の高さが休止姿勢と同じになるよう腰（`Hips`）を下げる。ボーンの回転軸と向きの関係もスクリプトの冒頭に書いてある
 - Unity 側では `Prefabs/Mech/MechRig.prefab`（`rig_mech.fbx` のバリアント。Animator と `MechRig` を持つ）が、パーツの `SkinnedMeshRenderer` のボーンを名前で自分のボーンに付け替える
